@@ -559,17 +559,16 @@ function limpiarFormulario() {
 async function subirImagenesCouchDB(idDocumento) {
   if (!archivosImagenes.value || archivosImagenes.value.length === 0) return
 
-  const coleccionCouchdb = '/imagenesfpi/'
+  // Nombre exacto de tu base de datos en CouchDB
+  const coleccionCouchdb = '/fpi-imagenes/'
   let rev = null
 
   for (let i = 0; i < archivosImagenes.value.length; i++) {
     const file = archivosImagenes.value[i]
 
-    // Obtener la extensión original del archivo o fallback a jpg
     const extension = file.name.split('.').pop() || 'jpg'
     const attname = `archivo${i}.${extension}`
 
-    // Si rev tiene valor (de la 2da imagen en adelante), agregamos ?rev=${rev} a la URL[cite: 2]
     const endpoint = rev
       ? `${coleccionCouchdb}${idDocumento}/${attname}?rev=${rev}`
       : `${coleccionCouchdb}${idDocumento}/${attname}`
@@ -582,7 +581,6 @@ async function subirImagenesCouchDB(idDocumento) {
       }
     })
 
-    // Actualizamos el rev con la respuesta para la siguiente iteración[cite: 2]
     if (response.data && response.data.rev) {
       rev = response.data.rev
     }

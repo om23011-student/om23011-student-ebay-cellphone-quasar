@@ -512,8 +512,9 @@ const currentYear = computed(() => new Date().getFullYear())
 
 async function obtenerImagenesCouchDB(idDocumento) {
   try {
+    // 1. Cambia /imagenesfpi/ por /fpi-imagenes/ aquí
     const response = await api.get(
-      `/imagenesfpi/${encodeURIComponent(idDocumento)}`
+      `/fpi-imagenes/${encodeURIComponent(idDocumento)}`
     )
 
     const anexos = response.data?._attachments
@@ -527,8 +528,9 @@ async function obtenerImagenesCouchDB(idDocumento) {
 
     for (const nombreArchivo of listaArchivos) {
       try {
+        // 2. Y cambia /imagenesfpi/ por /fpi-imagenes/ aquí también
         const urlArchivo =
-          `/imagenesfpi/${encodeURIComponent(idDocumento)}/${encodeURIComponent(nombreArchivo)}`
+          `/fpi-imagenes/${encodeURIComponent(idDocumento)}/${encodeURIComponent(nombreArchivo)}`
 
         const responseBlob = await api.get(urlArchivo, {
           responseType: 'blob'
@@ -549,8 +551,6 @@ async function obtenerImagenesCouchDB(idDocumento) {
 
     return listaBlobUrls
   } catch (error) {
-    // Un producto sin documento de imágenes no debe detener el catálogo.
-    // El 404 indica que CouchDB no encontró el ID solicitado.
     if (error.response?.status === 404) {
       console.warn(
         `CouchDB no tiene un documento de imágenes para el producto ${idDocumento}.`
