@@ -514,7 +514,7 @@ async function obtenerImagenesCouchDB(idDocumento) {
   try {
     // 1. Cambia /imagenesfpi/ por /fpi-imagenes/ aquí
     const response = await api.get(
-      `/fpi-imagenes/${encodeURIComponent(idDocumento)}`
+      `/fpi-imagenes2/${encodeURIComponent(idDocumento)}`
     )
 
     const anexos = response.data?._attachments
@@ -530,7 +530,7 @@ async function obtenerImagenesCouchDB(idDocumento) {
       try {
         // 2. Y cambia /imagenesfpi/ por /fpi-imagenes/ aquí también
         const urlArchivo =
-          `/fpi-imagenes/${encodeURIComponent(idDocumento)}/${encodeURIComponent(nombreArchivo)}`
+          `/fpi-imagenes2/${encodeURIComponent(idDocumento)}/${encodeURIComponent(nombreArchivo)}`
 
         const responseBlob = await api.get(urlArchivo, {
           responseType: 'blob'
