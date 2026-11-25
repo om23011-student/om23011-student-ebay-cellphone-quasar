@@ -560,7 +560,7 @@ async function subirImagenesCouchDB(idDocumento) {
   if (!archivosImagenes.value || archivosImagenes.value.length === 0) return
 
   // Nombre exacto de tu base de datos en CouchDB
-  const coleccionCouchdb = '/fpi-imagenes2/'
+  const coleccionCouchdb = '/fpi-imagenes/'
   let rev = null
 
   for (let i = 0; i < archivosImagenes.value.length; i++) {
