@@ -252,13 +252,13 @@
                   @click.stop="verAnuncio(prod)"
                 >
                   <q-img
-                    v-if="prod.imagenes && prod.imagenes.length > 0"
-                    :src="prod.imagenes[prod.indiceImagen]"
+                    :key="`${prod.id}-${prod.indiceImagen}-${prod.imagenes[prod.indiceImagen]}`"
+                    :src="prod.imagenes?.[prod.indiceImagen] || '/images/default-phone.jpg'"
                     fit="contain"
                     class="imagen-producto"
                   >
                     <div
-                      v-if="prod.imagenes.length > 1"
+                      v-if="prod.imagenes && prod.imagenes.length > 1"
                       class="absolute-bottom-right contador-imagenes"
                     >
                       <q-icon name="photo_library" size="14px" class="q-mr-xs" />
@@ -271,13 +271,6 @@
                       </div>
                     </template>
                   </q-img>
-
-                  <div
-                    v-else
-                    class="placeholder-box flex flex-center full-width"
-                  >
-                    <q-icon name="phone_iphone" size="58px" />
-                  </div>
 
                   <q-badge
                     v-if="prod.estado"
@@ -506,13 +499,18 @@ function normalizarTexto(texto) {
 
 //extraer año actual
 const currentYear = computed(() => new Date().getFullYear())
+
+
+
 // ==================================================
 // IMÁGENES DE COUCHDB
 // ==================================================
+const IMAGEN_GENERICA_MOVIL = '/images/default-phone.jpg'
 
 async function obtenerImagenesCouchDB(idDocumento) {
+  if (!idDocumento) return [IMAGEN_GENERICA_MOVIL]
+
   try {
-    // 1. Cambia /imagenesfpi/ por /fpi-imagenes/ aquí
     const response = await api.get(
       `/fpi-imagenes/${encodeURIComponent(idDocumento)}`
     )
@@ -520,7 +518,7 @@ async function obtenerImagenesCouchDB(idDocumento) {
     const anexos = response.data?._attachments
 
     if (!anexos || typeof anexos !== 'object') {
-      return []
+      return [IMAGEN_GENERICA_MOVIL]
     }
 
     const listaArchivos = Object.keys(anexos)
@@ -528,7 +526,6 @@ async function obtenerImagenesCouchDB(idDocumento) {
 
     for (const nombreArchivo of listaArchivos) {
       try {
-        // 2. Y cambia /imagenesfpi/ por /fpi-imagenes/ aquí también
         const urlArchivo =
           `/fpi-imagenes/${encodeURIComponent(idDocumento)}/${encodeURIComponent(nombreArchivo)}`
 
@@ -536,33 +533,49 @@ async function obtenerImagenesCouchDB(idDocumento) {
           responseType: 'blob'
         })
 
-        if (responseBlob.status === 200) {
+        if (responseBlob.status === 200 && responseBlob.data) {
           listaBlobUrls.push(
             URL.createObjectURL(responseBlob.data)
           )
         }
       } catch (errorArchivo) {
-        console.warn(
-          `No se pudo cargar el archivo "${nombreArchivo}" del producto ${idDocumento}.`,
+        console.debug(
+          `Sin adjunto "${nombreArchivo}" para ${idDocumento}:`,
           errorArchivo.response?.status || errorArchivo.message
         )
       }
     }
 
-    return listaBlobUrls
+    // Si CouchDB tenía documento pero ningún adjunto cargó, usamos la imagen genérica
+    return listaBlobUrls.length > 0
+      ? listaBlobUrls
+      : [IMAGEN_GENERICA_MOVIL]
   } catch (error) {
     if (error.response?.status === 404) {
-      console.warn(
-        `CouchDB no tiene un documento de imágenes para el producto ${idDocumento}.`
+      console.debug(
+        `Sin documento en CouchDB para ${idDocumento}; usando imagen genérica.`
       )
     } else {
-      console.warn(
-        `No se pudieron obtener las imágenes del producto ${idDocumento}.`,
+      console.debug(
+        `No se obtuvieron imágenes de ${idDocumento}; usando imagen genérica.`,
         error.message
       )
     }
 
-    return []
+    return [IMAGEN_GENERICA_MOVIL]
+  }
+}
+
+function liberarBlobUrls(listaProd) {
+  for (const prod of listaProd || []) {
+    if (Array.isArray(prod.imagenes)) {
+      for (const url of prod.imagenes) {
+        // Solo revoca URLs temporales en memoria, nunca /images/default-phone.jpg
+        if (typeof url === 'string' && url.startsWith('blob:')) {
+          URL.revokeObjectURL(url)
+        }
+      }
+    }
   }
 }
 
@@ -581,7 +594,7 @@ async function cargarProductos() {
       const data = docSnap.data()
       const idDoc = docSnap.id
 
-      // La ausencia de imágenes no impide cargar el producto.
+      // Si CouchDB no tiene imágenes, devuelve [] y la vista muestra el ícono de Quasar.
       const imagenes = await obtenerImagenesCouchDB(idDoc)
 
       const productoItem = {
@@ -599,7 +612,6 @@ async function cargarProductos() {
         telefono: data.telefono || '',
         descripcion: data.descripcion || '',
 
-        // Se conserva el mismo campo que utiliza el template.
         imagenes,
         indiceImagen: 0,
         intervaloAnimacion: null
@@ -608,6 +620,7 @@ async function cargarProductos() {
       listaProductos.push(productoItem)
     }
 
+    liberarBlobUrls(productos.value)
     productos.value = listaProductos
   } catch (error) {
     console.error('Error al cargar productos desde Firebase:', error)
