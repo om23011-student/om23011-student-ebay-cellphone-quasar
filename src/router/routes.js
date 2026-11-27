@@ -9,6 +9,7 @@ const routes = [
       { path: 'productosCarritos', component: () => import('@/pages/ProductosCarritosPage.vue') },
       { path: 'device', component: () => import('@/pages/DeviceDataPage.vue') },
       { path: 'stats', component: () => import('@/pages/StatsPage.vue') },
+      { path: 'add-moviles', component: () => import('@/pages/AddMoviles.vue') },
     ]
   },
 
